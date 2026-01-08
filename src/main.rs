@@ -37,7 +37,6 @@ fn main() {
     let mut slots = bv::BitVec::<u64>::new_fill(false, num_slots as u64 + 256);
 
     // Fill lines from large to small
-    let mut new_slots = vec![];
     let mut keys_set = 0;
     let mut keys_in_blocks = 0;
     let mut blocks = vec![];
@@ -78,6 +77,8 @@ fn main() {
         let mut block = Block::new();
         block.set_fixed_seed(best_block_seed);
 
+        let mut cur_slots = vec![vec![]; 512];
+
         let mut p = 32;
         let mut its = 0;
         while p < 512 {
@@ -90,15 +91,16 @@ fn main() {
             }
             // Check if keys go to empty slots.
             let seed = block.seed(p);
-            new_slots.clear();
+            let ss = &mut cur_slots[p];
+            assert!(ss.is_empty());
             let mut ok = true;
             for k in &poss[p] {
                 let s = slot(*k, seed as u64, num_slots);
-                if new_slots.contains(&s) {
+                if ss.contains(&s) {
                     ok = false;
                     break;
                 }
-                new_slots.push(s);
+                ss.push(s);
                 if slots.get(s as u64) {
                     ok = false;
                     break;
@@ -117,13 +119,14 @@ fn main() {
                 // "fix bit {p} to {} seed {seed:>016b}. slots: {new_slots:?}",
                 // cl.get(p)
                 // );
-                for s in &new_slots {
+                for s in ss {
                     slots.set(*s as u64, true);
                     keys_set += 1;
                 }
                 p += 1;
                 continue;
             } else {
+                ss.clear();
                 // increment the integer representation ending in bit i.
                 // eprintln!(
                 // "conflict at pos {p} bit {} seed {seed:>016b}. slots: {new_slots:?}",
@@ -135,14 +138,14 @@ fn main() {
                     // Clear keys end in pos p
                     if !first {
                         if !poss[p].is_empty() {
-                            let seed = block.seed(p);
                             // eprintln!("clear bit {p} currently {} seed {seed:>016b}", cl.get(p));
-                            for k in &poss[p] {
-                                let s = slot(*k, seed as u64, num_slots);
+                            assert!(!cur_slots[p].is_empty());
+                            for &s in &cur_slots[p] {
                                 assert!(slots.get(s as u64));
                                 slots.set(s as u64, false);
                                 keys_set -= 1;
                             }
+                            cur_slots[p].clear();
                         }
                     } else {
                         first = false;
@@ -162,10 +165,23 @@ fn main() {
                 }
             }
         }
-        eprintln!(
-            "line {li} / {num_lines} done, len {:>4} its {its:>7}/{best_score:>7.0} total keys set {keys_set}",
-            ks.len()
-        );
+        if its > 1000000 {
+            eprintln!(
+                "line {li} / {num_lines} done, len {:>4} its {:>4}M/{:>4}M ({:5.2}x) total keys set {keys_set}",
+                ks.len(),
+                its / 1000000,
+                best_score as usize / 1000000,
+                its as f64 / best_score
+            );
+        } else {
+            eprintln!(
+                "line {li} / {num_lines} done, len {:>4} its {:>4}k/{:>4}k ({:5.2}x) total keys set {keys_set}",
+                ks.len(),
+                its / 1000,
+                best_score as usize / 1000,
+                its as f64 / best_score
+            );
+        }
         block.print();
         blocks.push(block);
     }
