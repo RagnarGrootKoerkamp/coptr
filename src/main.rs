@@ -13,7 +13,7 @@ fn main() {
     keys.dedup();
 
     // keys per 512-eps bit cacheline
-    let gamma = 340;
+    let gamma = 300;
     // fraction of extra slots
     let alpha = 0.01;
 
