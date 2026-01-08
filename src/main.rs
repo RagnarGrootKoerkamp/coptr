@@ -2,6 +2,7 @@ use std::cmp::Reverse;
 
 use gxhash::gxhash64;
 use rand::Rng;
+use xxhash_rust::xxh3::xxh3_64_with_seed;
 
 fn main() {
     let n = 10_000_000;
@@ -33,7 +34,7 @@ fn main() {
     keys_per_line.sort_unstable_by_key(|(_, ks)| Reverse(ks.len()));
 
     let num_slots = (n as f32 * (1.0 + alpha)) as usize;
-    let mut slots = bv::BitVec::<u64>::new_fill(false, num_slots as u64);
+    let mut slots = bv::BitVec::<u64>::new_fill(false, num_slots as u64 + 256);
 
     // Fill lines from large to small
     let mut new_slots = vec![];
@@ -266,11 +267,11 @@ fn line(key: u64, num_lines: &usize) -> usize {
 
 fn pos(key: u64, seed: u8) -> usize {
     let offset = 32;
-    offset + gxhash64(&key.to_le_bytes(), seed as i64) as usize % (512 - offset)
+    offset + xxh3_64_with_seed(&key.to_le_bytes(), seed as u64) as usize % (512 - offset)
 }
 
 fn slot(key: u64, seed: u64, num_slots: usize) -> usize {
-    reduce(gxhash64(&key.to_le_bytes(), seed as i64), num_slots)
+    reduce(xxh3_64_with_seed(&key.to_le_bytes(), seed / 256), num_slots) + (seed as usize & 255)
 }
 
 fn count(slots: &bv::BitVec<u64>) -> usize {
