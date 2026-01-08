@@ -52,13 +52,12 @@ fn main() {
         let mut best_block_seed = 0;
         let mut best_score = f64::MAX;
         {
-            let mut poss = vec![];
-            for block_seed in 0..=255u8 {
-                poss.clear();
+            let mut poss = [0u8; 512];
+            for block_seed in 0..32u8 {
+                poss.fill(0);
                 for &k in *ks {
-                    poss.push(pos(k, block_seed));
+                    poss[pos(k, block_seed)] += 1;
                 }
-                poss.sort_unstable();
                 let free_slots = num_slots - keys_set - ks.len() / 2;
                 let p = free_slots as f64 / num_slots as f64;
                 let score = score(&poss, p);
@@ -284,14 +283,13 @@ fn count(slots: &bv::BitVec<u64>) -> usize {
 
 /// Given keys at positions `pos`, and success probability `p`, compute the total number of steps.
 /// `pos` must be sorted and in 0..512
-fn score(pos: &[usize], p: f64) -> f64 {
+fn score(pos: &[u8; 512], p: f64) -> f64 {
+    let pi = 1.0 / p;
     let mut x = 1.0;
-    let mut idx = pos.len();
     let mut score = 1.0;
     for i in (0..512).rev() {
-        while idx > 0 && pos[idx - 1] == i {
-            x /= p;
-            idx -= 1;
+        for _ in 0..pos[i] {
+            x *= pi;
         }
         score += x;
         x /= 2.0;
@@ -310,8 +308,10 @@ fn test_score() {
     let k = 50;
     let p = 0.05;
     let keys = (0..k).map(|_| rand::random::<u64>()).collect::<Vec<_>>();
-    let mut poss = keys.iter().map(|&k| pos(k, 0)).collect::<Vec<_>>();
-    poss.sort_unstable();
+    let mut poss = [0; 512];
+    for &k in &keys {
+        poss[pos(k, 0)] += 1;
+    }
     eprintln!("positions: {:?}", poss);
     let s = score(&poss, p);
     eprintln!("score for {k} keys: {s}");
