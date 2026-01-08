@@ -3,6 +3,9 @@ name = "coptr"
 version = "0.1.0"
 edition = "2024"
 
+[profile.release]
+debug = true
+
 [dependencies]
 bv = "0.11.1"
 gxhash = "3.5.0"
