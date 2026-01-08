@@ -34,6 +34,7 @@ fn main() {
     keys_per_line.sort_unstable_by_key(|(_, ks)| Reverse(ks.len()));
 
     let num_slots = (n as f32 * (1.0 + alpha)) as usize;
+    // FIXME: Replace by another bitvec that can be viewed as slice and supports reading u64 values.
     let mut slots = bv::BitVec::<u64>::new_fill(false, num_slots as u64 + 256);
 
     // Fill lines from large to small
@@ -101,6 +102,7 @@ fn main() {
                     break;
                 }
                 ss.push(s);
+                // FIXME: Directly read a u32 and intersect with other masks to find the next free position.
                 if slots.get(s as u64) {
                     ok = false;
                     break;
@@ -126,6 +128,8 @@ fn main() {
                 p += 1;
                 continue;
             } else {
+                // FIXME: If the mask has a 0 bit and the previous pos is far enough away,
+                // just increment the seed integer jump to the gap.
                 ss.clear();
                 // increment the integer representation ending in bit i.
                 // eprintln!(
@@ -158,7 +162,7 @@ fn main() {
                         // else set current bit to 0 and move back
                         block.set(p, false);
                         if p == 8 {
-                            panic!("Could not find a seed for line {}", li);
+                            panic!("Could not find a seed for line {} after {its} iterations and score {best_score}", li);
                         }
                         p -= 1;
                     }
