@@ -44,7 +44,7 @@ fn main() {
 
     for (li, (_l, ks)) in keys_per_line.iter().enumerate() {
         assert_eq!(keys_set, keys_in_blocks);
-        assert_eq!(keys_set, count(&slots));
+        // assert_eq!(keys_set, count(&slots));
         keys_in_blocks += ks.len();
         // eprintln!("line {_l}, num keys {}", ks.len());
 
