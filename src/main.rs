@@ -53,7 +53,7 @@ fn main() {
         let mut best_score = f64::MAX;
         {
             let mut poss = [0u8; 512];
-            for block_seed in 0..32u8 {
+            for block_seed in 0..=255u8 {
                 poss.fill(0);
                 for &k in *ks {
                     poss[pos(k, block_seed)] += 1;
