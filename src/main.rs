@@ -5,7 +5,7 @@ use rand::Rng;
 use xxhash_rust::xxh3::xxh3_64_with_seed;
 
 fn main() {
-    let n = 10_000_000;
+    let n = 1 << 20;
     let mut keys = vec![0u64; n];
     rand::rng().fill(&mut keys[..]);
     // for now each key is its own hash
@@ -13,7 +13,7 @@ fn main() {
     keys.dedup();
 
     // keys per 512-eps bit cacheline
-    let gamma = 300;
+    let gamma = 290;
     // fraction of extra slots
     let alpha = 0.01;
 
@@ -291,6 +291,11 @@ fn pos(key: u64, seed: u8) -> usize {
 
 fn slot(key: u64, seed: u64, num_slots: usize) -> usize {
     reduce(xxh3_64_with_seed(&key.to_le_bytes(), seed / 256), num_slots) + (seed as usize & 255)
+    // reduce(
+    //     xxh3_64_with_seed(&key.to_le_bytes(), seed / (1 << 16)) + (seed & ((1 << 16) - 1)),
+    //     num_slots,
+    // )
+    // reduce(xxh3_64_with_seed(&key.to_le_bytes(), 0) + seed, num_slots)
 }
 
 fn count(slots: &bv::BitVec<u64>) -> usize {
